@@ -1,0 +1,19 @@
+[package]
+name = "linak-ctrl"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/jvermillard/linak-ctrl"
+
+[dependencies]
+anyhow = "1.0.105"
+bluer = { version = "0.17.4", features = ["bluetoothd"] }
+dirs = "7.0.0"
+env_logger = "0.11.13"
+futures = "0.3.34"
+ksni = { version = "0.3.9", features = ["ayatana"] }
+log = "0.4.35"
+serde = { version = "1.0.230", features = ["derive"] }
+tokio = { version = "1.54.1", features = ["full"] }
+toml = "1.2.3"
+uuid = "1.29.3"

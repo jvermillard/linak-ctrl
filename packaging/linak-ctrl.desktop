@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LINAK Desk
+Comment=Control a LINAK sit-stand desk from the system tray
+Exec=linak-ctrl
+Icon=input-tablet-symbolic
+Terminal=false
+Categories=Utility;
+X-GNOME-Autostart-enabled=true

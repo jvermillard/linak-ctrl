@@ -9,11 +9,9 @@ build:
 test:
 	cargo test
 
-# Installs the binary and starts it at every GNOME login.
+# Installs the binary and starts it at every login.
 install: build
-	install -Dm755 target/release/linak-ctrl $(PREFIX)/bin/linak-ctrl
-	install -Dm644 packaging/linak-ctrl.desktop $(AUTOSTART)/linak-ctrl.desktop
-	sed -i 's|^Exec=.*|Exec=$(PREFIX)/bin/linak-ctrl|' $(AUTOSTART)/linak-ctrl.desktop
+	BIN=target/release/linak-ctrl PREFIX=$(PREFIX) AUTOSTART=$(AUTOSTART) packaging/install.sh
 
 uninstall:
-	rm -f $(PREFIX)/bin/linak-ctrl $(AUTOSTART)/linak-ctrl.desktop
+	PREFIX=$(PREFIX) AUTOSTART=$(AUTOSTART) packaging/install.sh --uninstall

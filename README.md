@@ -16,17 +16,23 @@ Control a LINAK sit-stand desk over Bluetooth from a Linux system tray icon: cur
   Panels that only support the legacy XEmbed tray won't show the icon.
 - BlueZ (installed by default on Fedora, Ubuntu…).
 - A LINAK desk with a Bluetooth control box (the models driven by the LINAK Desk Control app).
-- Rust (`cargo`) to build.
+- To build from source only: Rust (`cargo`), plus `libdbus-1-dev` (Debian, Ubuntu) or `dbus-devel` (Fedora).
 
 ### Install
 
+Download the archive for your architecture (`x86_64` or `aarch64`) from the [releases page](https://github.com/jvermillard/linak-ctrl/releases), then:
+
 ```sh
-make install
+tar xzf linak-ctrl-v*-x86_64-linux.tar.gz
+cd linak-ctrl-v*-x86_64-linux
+./install.sh
 ```
+
+The binaries need glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and later). To build from source instead: `make install`.
 
 The binary goes to `~/.local/bin/linak-ctrl` and starts at every login (XDG autostart, honored by GNOME, KDE, XFCE and most desktops; with a tiling WM, launch it from its config). To start it right away: `~/.local/bin/linak-ctrl &`.
 
-Uninstall: `make uninstall`.
+To upgrade, install the new version the same way and restart the app. Uninstall: `./install.sh --uninstall` (or `make uninstall`).
 
 ### Pair the desk
 
@@ -103,6 +109,13 @@ make test            # protocol unit tests
 make build           # optimized binary
 make install         # install + autostart
 ```
+
+### Release
+
+1. Bump `version` in `Cargo.toml`, run `cargo build` to update `Cargo.lock`, commit.
+2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+
+The `Release` GitHub Action (`.github/workflows/release.yml`) then runs the tests, builds `x86_64` and `aarch64` binaries on Ubuntu 22.04 and publishes a GitHub release with one `.tar.gz` per architecture (binary, `install.sh`, `.desktop` file, README, license) and its SHA-256. It fails if the tag doesn't match the `Cargo.toml` version.
 
 ### Architecture
 

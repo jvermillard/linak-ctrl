@@ -1,12 +1,19 @@
 # linak-ctrl
 
-Control a LINAK sit-stand desk over Bluetooth from a GNOME system tray icon: current height, saved heights in one click, fine adjustment.
+Control a LINAK sit-stand desk over Bluetooth from a Linux system tray icon: current height, saved heights in one click, fine adjustment.
 
 ## Usage
 
 ### Requirements
 
-- Linux with GNOME and the [AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/) extension (to show the icon).
+- A Linux desktop whose panel shows StatusNotifierItem (AppIndicator) icons. The app uses no toolkit, only D-Bus:
+  - KDE Plasma, Cinnamon, Budgie, LXQt: works out of the box;
+  - GNOME: needs the [AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/) extension (enabled by default on Ubuntu);
+  - XFCE: add the Status Notifier plugin to the panel;
+  - MATE: add the Ayatana indicator applet;
+  - sway, Hyprland and other tiling WMs: a bar with a SNI tray, such as waybar's `tray` module.
+
+  Panels that only support the legacy XEmbed tray won't show the icon.
 - BlueZ (installed by default on Fedora, Ubuntu…).
 - A LINAK desk with a Bluetooth control box (the models driven by the LINAK Desk Control app).
 - Rust (`cargo`) to build.
@@ -17,7 +24,7 @@ Control a LINAK sit-stand desk over Bluetooth from a GNOME system tray icon: cur
 make install
 ```
 
-The binary goes to `~/.local/bin/linak-ctrl` and starts at every login. To start it right away: `~/.local/bin/linak-ctrl &`.
+The binary goes to `~/.local/bin/linak-ctrl` and starts at every login (XDG autostart, honored by GNOME, KDE, XFCE and most desktops; with a tiling WM, launch it from its config). To start it right away: `~/.local/bin/linak-ctrl &`.
 
 Uninstall: `make uninstall`.
 
@@ -81,7 +88,7 @@ To calibrate, measure the height with a tape and correct `height_offset_mm` by t
 | --- | --- |
 | "busy (phone connected?) or out of range" | The phone app holds the connection: turn off its Bluetooth, then "Reconnect" |
 | "no LINAK desk found" | Desk not paired or too far; set `address` in the config |
-| The icon doesn't show | AppIndicator extension disabled |
+| The icon doesn't show | The panel has no StatusNotifierItem host: enable the AppIndicator extension on GNOME, or the panel's tray/indicator plugin elsewhere |
 | The phone can't connect anymore | linak-ctrl holds the connection: quit it |
 
 Verbose logs: `RUST_LOG=linak_ctrl=debug linak-ctrl`.

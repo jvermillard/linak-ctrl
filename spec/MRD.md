@@ -97,6 +97,7 @@ Observed on the reference desk (`DESK 1162`):
 - It accepts a single connection at a time: if the phone is connected, the app can't connect.
 - Its name is upper-case (`DESK 1162`); name detection ignores case.
 - The characteristics are spread over four services (`99fa0001`, `99fa0010`, `99fa0020`, `99fa0030`), not one.
+- The desk silently ignores UP/DOWN from a client whose DPG user id (`7f 86`) is not marked valid. Right after pairing it accepts moves anyway; after a reconnection it did not. The app marks the id valid on every connect; once done, the desk keeps it across reconnections.
 
 ## Out of scope
 
@@ -114,7 +115,7 @@ Version 1 is a control tool, nothing more.
 
 Four points remain to be settled with the real desk.
 
-- [x] Does the desk start on the up/down command alone, or does it need a wake-up command first, like some LINAK desks? It starts on up/down alone.
+- [x] Does the desk start on the up/down command alone, or does it need a wake-up command first, like some LINAK desks? No wake-up needed, but the client's user id must be registered (see above).
 - [ ] Is the built-in move-to-target also broken on this firmware? If it works, it could replace app-driven moves.
 - [x] Is an empty memory slot signalled by a first byte of 0 in the reply? Yes: slot 3 read as empty, slots 1 and 2 read as 74.7 and 107.5 cm.
 - [ ] Does the 620 mm offset match a tape measurement?
@@ -127,9 +128,9 @@ Version 1 is accepted when all these tests pass on the real desk.
 
 - [x] At launch, the paired desk is found and connected with no configuration in under 20 s.
 - [ ] The displayed height matches a tape measurement within ± 5 mm after calibration.
-- [ ] Clicking a saved height brings the desk within ± 5 mm of the target, in both directions.
+- [x] Clicking a saved height brings the desk within ± 5 mm of the target, in both directions. Measured on 1 cm steps: -0.7 mm up, +1.2 mm down.
 - [ ] Saving a height from the menu also makes it available on the desk's physical buttons.
 - [ ] The ±1 cm and ±5 cm steps and the mouse wheel move the desk in the right direction.
 - [ ] "Stop", middle click and "Quit" stop the desk in under 500 ms.
 - [ ] Killing the process during a move stops the desk in under 500 ms.
-- [ ] Turning the desk off and on again: the app reconnects on its own in under 30 s.
+- [ ] Turning the desk off and on again: the app reconnects on its own in under 30 s. (A disconnection forced from the PC reconnects in about 12 s and moves work afterwards.)

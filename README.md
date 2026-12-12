@@ -125,7 +125,9 @@ Reference: [better-desk-control's protocol.md](https://github.com/sandro-salzman
 - The `99fa…` characteristics are spread over several services (`0001`, `0010`, `0020`, `0030`): look in all of them.
 - Movement: `47 00` (up) or `46 00` (down) on `…0002`, **repeated every 200 ms**; stop with `ff 00` then `01 80`.
 - Height: notifications on `…0021`, `u16` LE in 0.1 mm above the lowest position, then an `i16` speed.
-- Memory slots: `7f 89|8a|8b 00` on `…0011` to read, `7f 8X 80 01 lo hi` to write; reply `01 <len> <valid> lo hi …`.
+- DPG channel `…0011`: query `7f <cmd> 00`, write `7f <cmd> 80 <payload>`; replies arrive as notifications `01 <len> <payload>`.
+- Memory slots: commands `89`, `8a`, `8b`; payload `<valid> lo hi`.
+- User id: command `86`, payload `<valid> <16 bytes>`. **The desk silently ignores UP/DOWN until the client's id is marked valid** (first byte `01`): on every connect, `desk.rs` reads it and writes it back with `01` if needed. This is not in protocol.md; it matches what [linak-controller](https://github.com/rhyst/linak-controller) does. Right after pairing the desk accepts moves anyway, which hides the problem until the first reconnection.
 
 The desk's own move-to-target (`…0031`) is broken on the documented firmware. `desk.rs` therefore drives the move itself: it sends up or down, watches the height and stops before the target. The stop margin (6 mm initially) adapts after each move from the measured overshoot; it is not saved between runs.
 

@@ -201,6 +201,7 @@ impl Desk {
         for (slot, preset) in presets.iter_mut().enumerate() {
             *preset = read_preset(&chars, &mut dpg, slot).await;
         }
+        register_user(&chars, &mut dpg).await?;
         log::info!("connected to {name}: height {initial:?}, presets {presets:?}");
         self.set(|s| {
             s.link = Link::Connected(name.to_string());
@@ -241,6 +242,7 @@ impl Desk {
                 }
                 Some(data) = dpg.next() => log::debug!("DPG notify {data:02x?}"),
                 Some(ev) = dev_events.next() => {
+                    log::debug!("device event {ev:?}");
                     if let DeviceEvent::PropertyChanged(DeviceProperty::Connected(false)) = ev {
                         bail!("{name} disconnected");
                     }
@@ -253,6 +255,7 @@ impl Desk {
                             motion = None;
                             self.halt(&chars).await?;
                         } else {
+                            log::trace!("tick {:?} at {}", m.dir, m.last_raw);
                             chars.control.write(&m.dir.command()).await?;
                         }
                     }
@@ -378,16 +381,49 @@ async fn read_preset(
     slot: usize,
 ) -> Option<u16> {
     chars.dpg.write(&p::preset_read_request(slot)).await.ok()?;
-    let reply = timeout(Duration::from_secs(2), async {
+    p::parse_preset_payload(&dpg_reply(replies).await?)
+}
+
+/// Marks our user id as valid on the desk, without which it ignores UP/DOWN.
+async fn register_user(
+    chars: &Chars,
+    replies: &mut (impl futures::Stream<Item = Vec<u8>> + Unpin),
+) -> Result<()> {
+    let Some(id) = dpg_query(chars, replies, p::DPG_USER_ID).await else {
+        log::warn!("no reply to the user id query");
+        return Ok(());
+    };
+    log::debug!("user id {id:02x?}");
+    if let Some(fix) = p::user_id_fix(&id) {
+        chars.dpg.write(&p::dpg_write_request(p::DPG_USER_ID, &fix)).await?;
+        let after = dpg_query(chars, replies, p::DPG_USER_ID).await;
+        log::info!("user id registered: {after:02x?}");
+    }
+    Ok(())
+}
+
+/// Sends a DPG query and returns the payload of the next non-empty reply.
+async fn dpg_query(
+    chars: &Chars,
+    replies: &mut (impl futures::Stream<Item = Vec<u8>> + Unpin),
+    subcmd: u8,
+) -> Option<Vec<u8>> {
+    chars.dpg.write(&p::dpg_read_request(subcmd)).await.ok()?;
+    dpg_reply(replies).await
+}
+
+async fn dpg_reply(replies: &mut (impl futures::Stream<Item = Vec<u8>> + Unpin)) -> Option<Vec<u8>> {
+    timeout(Duration::from_secs(2), async {
         while let Some(data) = replies.next().await {
+            log::trace!("DPG reply {data:02x?}");
             if let Some(payload) = p::parse_dpg_reply(&data)
-                && !payload.is_empty() {
-                    return Some(payload.to_vec());
-                }
+                && !payload.is_empty()
+            {
+                return Some(payload.to_vec());
+            }
         }
         None
     })
     .await
-    .ok()??;
-    p::parse_preset_payload(&reply)
+    .ok()?
 }

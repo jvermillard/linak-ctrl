@@ -64,7 +64,29 @@ fn preset_subcmd(slot: usize) -> u8 {
 }
 
 pub fn preset_read_request(slot: usize) -> [u8; 3] {
-    [0x7f, preset_subcmd(slot), 0x00]
+    dpg_read_request(preset_subcmd(slot))
+}
+
+/// DPG sub-command holding the client's user id: `<valid> <16 bytes>`.
+pub const DPG_USER_ID: u8 = 0x86;
+
+/// DPG write `7f <subcmd> 80 <payload…>`.
+pub fn dpg_write_request(subcmd: u8, payload: &[u8]) -> Vec<u8> {
+    [&[0x7f, subcmd, 0x80][..], payload].concat()
+}
+
+/// The desk ignores movement commands from a client whose user id isn't
+/// marked valid (first byte 1). Returns the payload to write back, if needed.
+pub fn user_id_fix(payload: &[u8]) -> Option<Vec<u8>> {
+    match payload.split_first() {
+        Some((&1, _)) | None => None,
+        Some((_, id)) => Some([&[1u8][..], id].concat()),
+    }
+}
+
+/// DPG query `7f <subcmd> 00`; the desk answers by notification.
+pub fn dpg_read_request(subcmd: u8) -> [u8; 3] {
+    [0x7f, subcmd, 0x00]
 }
 
 pub fn preset_write_request(slot: usize, raw: u16) -> [u8; 6] {
@@ -115,6 +137,15 @@ mod tests {
             preset_write_request(1, 0x151b),
             [0x7f, 0x8a, 0x80, 0x01, 0x1b, 0x15]
         );
+    }
+
+    #[test]
+    fn user_id_is_marked_valid() {
+        let read = [0x00, 0x75, 0x41, 0xf0];
+        let fix = user_id_fix(&read).unwrap();
+        assert_eq!(fix, [0x01, 0x75, 0x41, 0xf0]);
+        assert_eq!(dpg_write_request(DPG_USER_ID, &fix), [0x7f, 0x86, 0x80, 0x01, 0x75, 0x41, 0xf0]);
+        assert_eq!(user_id_fix(&fix), None);
     }
 
     #[test]

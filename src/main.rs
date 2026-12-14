@@ -21,7 +21,12 @@ async fn main() -> Result<()> {
     let desk = Desk::new(config.address.as_deref(), cmd_rx, state_tx).await?;
     let desk_task = tokio::spawn(desk.run());
 
-    let handle = tray::DeskTray::new(config, cmd_tx.clone()).spawn().await?;
+    // At login the session may start us before the panel publishes the
+    // StatusNotifierWatcher: wait for it instead of exiting.
+    let handle = tray::DeskTray::new(config, cmd_tx.clone())
+        .assume_sni_available(true)
+        .spawn()
+        .await?;
 
     // Push desk state to the tray, at most ~10 times per second.
     tokio::spawn(async move {
